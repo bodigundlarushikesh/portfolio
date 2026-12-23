@@ -1,11 +1,16 @@
 
 import "./style.css";
 
-// Mobile navigation
+// ========================================
+// MOBILE NAVIGATION
+// ========================================
+
 const menuToggle = document.querySelector("#menuToggle");
 const navLinks = document.querySelector("#navLinks");
 
 menuToggle?.addEventListener("click", () => {
+  if (!navLinks) return;
+
   const opened = navLinks.classList.toggle("open");
 
   menuToggle.setAttribute("aria-expanded", String(opened));
@@ -18,6 +23,7 @@ menuToggle?.addEventListener("click", () => {
 navLinks?.querySelectorAll("a").forEach(link => {
   link.addEventListener("click", () => {
     navLinks.classList.remove("open");
+
     menuToggle?.setAttribute("aria-expanded", "false");
 
     if (menuToggle) {
@@ -27,25 +33,46 @@ navLinks?.querySelectorAll("a").forEach(link => {
 });
 
 
-// Scroll reveal animation
-const revealObserver = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add("visible");
-      revealObserver.unobserve(entry.target);
+// ========================================
+// SCROLL REVEAL ANIMATION
+// ========================================
+
+const revealElements = document.querySelectorAll(".reveal");
+
+if ("IntersectionObserver" in window) {
+  const revealObserver = new IntersectionObserver(
+    entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    {
+      threshold: 0.12
     }
+  );
+
+  revealElements.forEach((element, index) => {
+    element.style.setProperty(
+      "--delay",
+      `${(index % 4) * 100}ms`
+    );
+
+    revealObserver.observe(element);
   });
-}, {
-  threshold: 0.12
-});
-
-document.querySelectorAll(".reveal").forEach((element, index) => {
-  element.style.setProperty("--delay", `${(index % 4) * 100}ms`);
-  revealObserver.observe(element);
-});
+} else {
+  revealElements.forEach(element => {
+    element.classList.add("visible");
+  });
+}
 
 
-// Typing animation
+// ========================================
+// TYPING ANIMATION
+// ========================================
+
 const typedRole = document.querySelector("#typedRole");
 
 if (typedRole) {
@@ -93,25 +120,32 @@ if (typedRole) {
 }
 
 
-// Scroll progress bar
+// ========================================
+// SCROLL PROGRESS BAR
+// ========================================
+
 const progressBar = document.querySelector("#progressBar");
 
-window.addEventListener("scroll", () => {
-  const scrollable =
-    document.documentElement.scrollHeight - window.innerHeight;
+window.addEventListener(
+  "scroll",
+  () => {
+    const scrollable =
+      document.documentElement.scrollHeight - window.innerHeight;
 
-  const progress = scrollable > 0
-    ? (window.scrollY / scrollable) * 100
-    : 0;
+    const progress = scrollable > 0
+      ? (window.scrollY / scrollable) * 100
+      : 0;
 
-  if (progressBar) {
-    progressBar.style.width = `${progress}%`;
-  }
-}, { passive: true });
+    if (progressBar) {
+      progressBar.style.width = `${progress}%`;
+    }
+  },
+  { passive: true }
+);
 
 
 // ========================================
-// GitHub Projects Section
+// GITHUB PROJECTS
 // ========================================
 
 const githubUsername = "bodigundlarushikesh";
@@ -121,7 +155,7 @@ const githubStats = document.querySelector("#githubStats");
 const repoStatus = document.querySelector("#repoStatus");
 
 
-// Different icons for different project types
+// Project icons based on project name and description
 function getProjectIcon(repo) {
   const name = repo.name.toLowerCase();
   const description = (repo.description || "").toLowerCase();
@@ -175,6 +209,18 @@ function getProjectIcon(repo) {
 }
 
 
+// Escape HTML to safely display GitHub data
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+
 // Load GitHub repositories
 async function loadGitHubProjects() {
   if (!githubRepos) return;
@@ -216,38 +262,30 @@ async function loadGitHubProjects() {
       page++;
     }
 
-
-    // Remove Bodigundla project
+    // Remove the unwanted Bodigundla project
     const filteredRepos = repos.filter(repo =>
       !repo.name.toLowerCase().includes("bodigundla")
     );
 
-
-    // Check whether projects are available
     if (filteredRepos.length === 0) {
-      if (repoStatus) {
-        repoStatus.textContent = "No projects found.";
-      }
+      repoStatus.textContent = "No public projects found.";
+      githubRepos.innerHTML = "";
       return;
     }
 
-
-    // Sort projects by latest update
+    // Sort by latest update
     filteredRepos.sort(
       (a, b) => new Date(b.updated_at) - new Date(a.updated_at)
     );
 
-
-    // Update project count
     if (repoStatus) {
       repoStatus.textContent =
         `Showing ${filteredRepos.length} public projects`;
     }
 
-
-    // Display project cards
+    // Display repository cards
     githubRepos.innerHTML = filteredRepos.map(repo => `
-      <article class="project-card github-repo-card">
+      <article class="project-card">
 
         <div class="project-icon blue">
           <i class="${getProjectIcon(repo)}"></i>
@@ -283,7 +321,7 @@ async function loadGitHubProjects() {
 
           <a
             class="text-link"
-            href="${repo.html_url}"
+            href="${escapeHTML(repo.html_url)}"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -297,25 +335,30 @@ async function loadGitHubProjects() {
     `).join("");
 
   } catch (error) {
+    console.error("GitHub projects error:", error);
+
     if (repoStatus) {
       repoStatus.textContent =
-        "Unable to load GitHub projects. Please try again later.";
+        "Unable to load projects. Please try again later.";
     }
 
-    console.error(error);
+    if (githubRepos) {
+      githubRepos.innerHTML = `
+        <div class="loading-card">
+          GitHub projects could not be loaded.
+          <br>
+          <a
+            class="text-link"
+            href="https://github.com/${githubUsername}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Visit GitHub Profile
+          </a>
+        </div>
+      `;
+    }
   }
-}
-
-
-// Escape HTML
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
 }
 
 
