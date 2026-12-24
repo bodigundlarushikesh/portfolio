@@ -2,7 +2,7 @@
 
 Welcome to my personal developer portfolio! This website showcases my skills, projects, internship experience, education, and journey in Full Stack Development and Generative AI.
 
-🌐 **Live Portfolio:** [https://portfolio-opal-zeta-51.vercel.app](https://portfolio-opal-zeta-51.vercel.app)
+🌐 🌐 **Live Portfolio:** [https://portfolio-opal-zeta-51.vercel.app/](https://portfolio-opal-zeta-51.vercel.app/)
 
 ## 🚀 About Me
 
