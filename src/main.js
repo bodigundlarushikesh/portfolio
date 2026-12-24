@@ -155,7 +155,10 @@ const githubStats = document.querySelector("#githubStats");
 const repoStatus = document.querySelector("#repoStatus");
 
 
-// Project icons based on project name and description
+// ========================================
+// PROJECT ICONS
+// ========================================
+
 function getProjectIcon(repo) {
   const name = repo.name.toLowerCase();
   const description = (repo.description || "").toLowerCase();
@@ -209,7 +212,10 @@ function getProjectIcon(repo) {
 }
 
 
-// Escape HTML to safely display GitHub data
+// ========================================
+// ESCAPE HTML
+// ========================================
+
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -221,11 +227,18 @@ function escapeHTML(value) {
 }
 
 
-// Load GitHub repositories
+// ========================================
+// LOAD GITHUB REPOSITORIES
+// ========================================
+
 async function loadGitHubProjects() {
   if (!githubRepos) return;
 
   try {
+    if (repoStatus) {
+      repoStatus.textContent = "Loading GitHub projects...";
+    }
+
     const profileResponse = await fetch(
       `https://api.github.com/users/${githubUsername}`
     );
@@ -241,6 +254,7 @@ async function loadGitHubProjects() {
         `${profile.public_repos} public repositories · ${profile.followers} followers`;
     }
 
+    // Fetch all repositories
     const repos = [];
     let page = 1;
 
@@ -262,28 +276,44 @@ async function loadGitHubProjects() {
       page++;
     }
 
-    // Remove the unwanted Bodigundla project
-    const filteredRepos = repos.filter(repo =>
-      !repo.name.toLowerCase().includes("bodigundla")
-    );
 
+    // ========================================
+    // FILTER AND SORT PROJECTS
+    // ========================================
+
+    const filteredRepos = repos
+      .filter(repo =>
+        !repo.name.toLowerCase().includes("bodigundla")
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.updated_at) - new Date(a.updated_at)
+      )
+      .slice(2);
+
+
+    // Check whether projects are available
     if (filteredRepos.length === 0) {
-      repoStatus.textContent = "No public projects found.";
+      if (repoStatus) {
+        repoStatus.textContent = "No public projects found.";
+      }
+
       githubRepos.innerHTML = "";
       return;
     }
 
-    // Sort by latest update
-    filteredRepos.sort(
-      (a, b) => new Date(b.updated_at) - new Date(a.updated_at)
-    );
 
+    // Update project count
     if (repoStatus) {
       repoStatus.textContent =
         `Showing ${filteredRepos.length} public projects`;
     }
 
-    // Display repository cards
+
+    // ========================================
+    // DISPLAY PROJECT CARDS
+    // ========================================
+
     githubRepos.innerHTML = filteredRepos.map(repo => `
       <article class="project-card">
 
@@ -342,25 +372,26 @@ async function loadGitHubProjects() {
         "Unable to load projects. Please try again later.";
     }
 
-    if (githubRepos) {
-      githubRepos.innerHTML = `
-        <div class="loading-card">
-          GitHub projects could not be loaded.
-          <br>
-          <a
-            class="text-link"
-            href="https://github.com/${githubUsername}"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Visit GitHub Profile
-          </a>
-        </div>
-      `;
-    }
+    githubRepos.innerHTML = `
+      <div class="loading-card">
+        GitHub projects could not be loaded.
+        <br>
+        <a
+          class="text-link"
+          href="https://github.com/${githubUsername}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Visit GitHub Profile
+        </a>
+      </div>
+    `;
   }
 }
 
 
-// Start loading projects
+// ========================================
+// START LOADING PROJECTS
+// ========================================
+
 loadGitHubProjects();
